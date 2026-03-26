@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>三倍工资 · 半数出勤智能排班（多语言+重置）</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Roboto', 'Noto Sans', sans-serif;
+        }
+        body {
+            background: #f8fafc;
+            margin: 0;
+            padding: 28px 24px;
+            color: #0f172a;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h1 {
+            font-size: 1.9rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #c2410c, #9a3412);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 8px;
+        }
+        .sub {
+            color: #334155;
+            margin-bottom: 28px;
+            border-left: 4px solid #f97316;
+            padding-left: 18px;
+            font-weight: 400;
+            background: #fff7ed;
+            border-radius: 0 16px 16px 0;
+            line-height: 1.3;
+        }
+        .lang-bar {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .lang-btn {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 30px;
+            padding: 6px 16px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: 0.2s;
+        }
+        .lang-btn.active {
+            background: #f97316;
+            color: white;
+            border-color: #f97316;
+        }
+        .upload-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+        .card {
+            background: white;
+            border-radius: 28px;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05);
+            padding: 20px 26px;
+            flex: 1;
+            min-width: 280px;
+            border: 1px solid #e2e8f0;
+        }
+        .card h3 {
+            margin-top: 0;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .file-input {
+            margin: 16px 0 12px;
+            width: 100%;
+            padding: 8px 0;
+        }
+        .preview-btn {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 40px;
+            padding: 6px 16px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .preview-btn:hover {
+            background: #e2e8f0;
+        }
+        .status {
+            font-size: 0.8rem;
+            color: #3b82f6;
+            margin-top: 12px;
+            font-weight: 500;
+        }
+        .action-bar {
+            background: white;
+            border-radius: 60px;
+            padding: 12px 28px;
+            margin: 24px 0 28px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            border: 1px solid #e2e8f0;
+        }
+        .limit-control {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #f1f5f9;
+            padding: 6px 16px;
+            border-radius: 40px;
+        }
+        .limit-control label {
+            font-weight: 500;
+            color: #1e293b;
+        }
+        .limit-control input {
+            width: 70px;
+            padding: 6px 10px;
+            border-radius: 30px;
+            border: 1px solid #cbd5e1;
+            text-align: center;
+            font-weight: 500;
+            background: white;
+        }
+        .btn-primary {
+            background: #f97316;
+            border: none;
+            padding: 10px 32px;
+            border-radius: 40px;
+            font-weight: 600;
+            color: white;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .btn-primary:hover {
+            background: #ea580c;
+            transform: scale(1.02);
+        }
+        .btn-secondary {
+            background: #1e293b;
+            border: none;
+            padding: 10px 28px;
+            border-radius: 40px;
+            font-weight: 500;
+            color: white;
+            cursor: pointer;
+        }
+        .btn-reset {
+            background: #475569;
+            border: none;
+            padding: 10px 28px;
+            border-radius: 40px;
+            font-weight: 500;
+            color: white;
+            cursor: pointer;
+        }
+        .btn-reset:hover {
+            background: #334155;
+        }
+        .info-tip {
+            font-size: 0.8rem;
+            background: #fef9c3;
+            padding: 6px 16px;
+            border-radius: 40px;
+            color: #854d0e;
+        }
+        .table-wrapper {
+            overflow-x: auto;
+            background: white;
+            border-radius: 20px;
+            border: 1px solid #e2e8f0;
+            padding: 0;
+            margin-top: 12px;
+            max-height: 420px;
+            overflow-y: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+            min-width: 480px;
+        }
+        th {
+            background: #f1f5f9;
+            padding: 12px 10px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 1px solid #e2e8f0;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        tr:hover td {
+            background: #fffbeb;
+        }
+        .empty-cell {
+            background: #fffbeb;
+            font-style: italic;
+        }
+        .footer-note {
+            margin-top: 32px;
+            font-size: 0.75rem;
+            color: #475569;
+            text-align: center;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 20px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="lang-bar">
+        <button class="lang-btn" data-lang="zh">中文</button>
+        <button class="lang-btn" data-lang="ja">日本語</button>
+        <button class="lang-btn" data-lang="en">English</button>
+    </div>
+    <h1 data-i18n="title">📆 三倍工资 · 半数出勤智能排班（可调总人数上限）</h1>
+    <div class="sub" data-i18n="sub">✅ 每个三倍工资日期，每个组别按「一半（向上取整）人数」出勤，至少1人，组内员工负载均衡。<br>
+        ✅ 若所有组合计人数超过可调上限，自动缩减至上限，确保每个组至少保留1人。<br>
+        ✅ 自动填补空白「出席员工号」，格式为「组别:员工号」，多员工用逗号分隔。<br>
+        ✅ 导出时「三倍工资日期」转为 Excel 标准日期格式，可直接参与公式计算。</div>
+
+    <div class="upload-grid">
+        <div class="card">
+            <h3 data-i18n="table1_title">📋 表一：三倍工资日期表</h3>
+            <div data-i18n="table1_desc" style="font-size:0.75rem; color:#475569;">必需列：<strong>节日名称、三倍工资日期、星期、出席员工号</strong><br>“全员”表示全员出勤，不参与分配；空白单元格将自动按半数规则分配。</div>
+            <input type="file" id="fileTable1" accept=".xlsx, .xls, .csv" class="file-input">
+            <button class="preview-btn" id="previewTable1Btn" data-i18n="preview_table1">👁️ 预览表一</button>
+            <div id="table1Status" class="status" data-i18n="not_uploaded">未上传</div>
+        </div>
+        <div class="card">
+            <h3 data-i18n="table2_title">👥 表二：员工号 & 组别表</h3>
+            <div data-i18n="table2_desc" style="font-size:0.75rem; color:#475569;">必需列：<strong>员工号、组别</strong><br>每位员工唯一组别，用于均衡分配及覆盖计算。</div>
+            <input type="file" id="fileTable2" accept=".xlsx, .xls, .csv" class="file-input">
+            <button class="preview-btn" id="previewTable2Btn" data-i18n="preview_table2">👁️ 预览表二</button>
+            <div id="table2Status" class="status" data-i18n="not_uploaded">未上传</div>
+        </div>
+    </div>
+
+    <div class="action-bar">
+        <div class="limit-control">
+            <label data-i18n="limit_label">👥 总人数上限：</label>
+            <input type="number" id="maxTotalLimit" min="1" max="50" value="7" step="1">
+            <span style="font-size:0.7rem;" data-i18n="limit_hint">(每个日期最多出勤人数)</span>
+        </div>
+        <div class="info-tip" data-i18n="assign_logic">✨ 分配逻辑：每组选出负载最低的半数员工，若总人数>上限则缩减，优先移除高负载员工，确保每组至少1人。</div>
+        <button id="runAssignBtn" class="btn-primary" data-i18n="assign_btn">⚙️ 智能分配（填补空白）</button>
+        <button id="resetBtn" class="btn-reset" data-i18n="reset_btn">🔄 重置数据初始化</button>
+        <button id="exportBtn" class="btn-secondary" data-i18n="export_btn">📎 导出表一 (日期格式Excel)</button>
+    </div>
+
+    <!-- 预览区域 -->
+    <div style="display: flex; flex-wrap: wrap; gap: 28px; margin-top: 8px;">
+        <div style="flex: 1.5; min-width: 300px;">
+            <h3 data-i18n="preview_table1_title">📌 表一预览 (三倍工资表)</h3>
+            <div class="table-wrapper" id="table1PreviewContainer">
+                <div style="padding: 28px; text-align: center; color: #64748b;" data-i18n="waiting_table1">等待上传表一...</div>
+            </div>
+        </div>
+        <div style="flex: 1; min-width: 240px;">
+            <h3 data-i18n="preview_table2_title">🏷️ 表二预览 (员工-组别)</h3>
+            <div class="table-wrapper" id="table2PreviewContainer">
+                <div style="padding: 28px; text-align: center; color: #64748b;" data-i18n="waiting_table2">等待上传表二...</div>
+            </div>
+        </div>
+    </div>
+    <div class="footer-note" data-i18n="footer_note">
+        ⚠️ 说明：分配仅针对“出席员工号”为空白的行。“全员”行不处理。每个空白行将自动填入各组的半数员工（若总人数>上限则缩减至上限），组内负载均衡。<br>
+        📅 导出时，“三倍工资日期”列自动转换为 Excel 标准日期（2026年），可直接参与公式计算。
+    </div>
+</div>
+
+<script>
+    // ================= 多语言资源 =================
+    const i18n = {
+        zh: {
+            title: "📆 三倍工资 · 半数出勤智能排班（可调总人数上限）",
+            sub: "✅ 每个三倍工资日期，每个组别按「一半（向上取整）人数」出勤，至少1人，组内员工负载均衡。<br>✅ 若所有组合计人数超过可调上限，自动缩减至上限，确保每个组至少保留1人。<br>✅ 自动填补空白「出席员工号」，格式为「组别:员工号」，多员工用逗号分隔。<br>✅ 导出时「三倍工资日期」转为 Excel 标准日期格式，可直接参与公式计算。",
+            table1_title: "📋 表一：三倍工资日期表",
+            table1_desc: "必需列：<strong>节日名称、三倍工资日期、星期、出席员工号</strong><br>“全员”表示全员出勤，不参与分配；空白单元格将自动按半数规则分配。",
+            table2_title: "👥 表二：员工号 & 组别表",
+            table2_desc: "必需列：<strong>员工号、组别</strong><br>每位员工唯一组别，用于均衡分配及覆盖计算。",
+            preview_table1: "👁️ 预览表一",
+            preview_table2: "👁️ 预览表二",
+            not_uploaded: "未上传",
+            limit_label: "👥 总人数上限：",
+            limit_hint: "(每个日期最多出勤人数)",
+            assign_logic: "✨ 分配逻辑：每组选出负载最低的半数员工，若总人数>上限则缩减，优先移除高负载员工，确保每组至少1人。",
+            assign_btn: "⚙️ 智能分配（填补空白）",
+            reset_btn: "🔄 重置数据初始化",
+            export_btn: "📎 导出表一 (日期格式Excel)",
+            preview_table1_title: "📌 表一预览 (三倍工资表)",
+            preview_table2_title: "🏷️ 表二预览 (员工-组别)",
+            waiting_table1: "等待上传表一...",
+            waiting_table2: "等待上传表二...",
+            footer_note: "⚠️ 说明：分配仅针对“出席员工号”为空白的行。“全员”行不处理。每个空白行将自动填入各组的半数员工（若总人数>上限则缩减至上限），组内负载均衡。<br>📅 导出时，“三倍工资日期”列自动转换为 Excel 标准日期（2026年），可直接参与公式计算。",
+            // 状态消息
+            loaded_rows: (n, col) => `✅ 已加载 ${n} 行，出席列: ${col}`,
+            loaded_employees: (n, groups) => `✅ 已加载 ${n} 名员工，共 ${groups.length} 个组别: ${groups.join(', ')}`,
+            assign_success: (n, limit) => `成功分配 ${n} 个空白日期，每个日期总人数≤${limit}，每个组别至少1人。`,
+            no_blanks: "没有需要分配的空白行",
+            confirm_reset: "确定要重置所有数据吗？已上传的文件和分配结果将被清除。",
+            reset_done: "数据已重置",
+            need_files: "请先上传表一（三倍工资表）和表二（员工组别表）",
+            need_attend_col: "表一缺少出席员工号列，请检查格式",
+            need_groups: "表二无有效组别信息",
+            limit_warning: (limit, groups) => `当前总人数上限（${limit}）小于组别数（${groups}），可能导致无法保证每个组别至少1人。是否自动将上限调整为 ${groups} 并继续？`,
+            assign_error: "分配出错: ",
+            no_export: "没有可导出的表一数据，请先上传并分配",
+        },
+        ja: {
+            title: "📆 三倍給与 · 半数勤務スマートシフト（総人数上限調整可）",
+            sub: "✅ 三倍給与日ごとに、各グループから「半数（切り上げ）」が出勤（最低1名）、グループ内で負荷分散。<br>✅ 全グループ合計が上限を超える場合は自動的に上限まで削減、各グループ最低1名を確保。<br>✅ 空白の「出席従業員番号」を自動補充、形式は「グループ:従業員番号」、カンマ区切り。<br>✅ エクスポート時に「三倍給与日付」をExcel日付形式に変換、計算式に直接使用可能。",
+            table1_title: "📋 表1：三倍給与日付表",
+            table1_desc: "必須列：<strong>祝日名、三倍給与日付、曜日、出席従業員番号</strong><br>「全員」は全員出勤を意味し、分配対象外。空白セルは半数ルールで自動割当。",
+            table2_title: "👥 表2：従業員番号 & グループ表",
+            table2_desc: "必須列：<strong>従業員番号、グループ</strong><br>各従業員は1グループのみ、負荷分散とカバレッジに使用。",
+            preview_table1: "👁️ 表1プレビュー",
+            preview_table2: "👁️ 表2プレビュー",
+            not_uploaded: "未アップロード",
+            limit_label: "👥 総人数上限：",
+            limit_hint: "(1日あたりの最大出勤人数)",
+            assign_logic: "✨ 割当ロジック：各グループから負荷最小の半数を選出、合計が上限超の場合は負荷が高い従業員から優先的に削減（各グループ最低1名確保）。",
+            assign_btn: "⚙️ スマート割当（空白補充）",
+            reset_btn: "🔄 リセット・初期化",
+            export_btn: "📎 表1をエクスポート (日付形式Excel)",
+            preview_table1_title: "📌 表1プレビュー (三倍給与表)",
+            preview_table2_title: "🏷️ 表2プレビュー (従業員-グループ)",
+            waiting_table1: "表1のアップロード待機中...",
+            waiting_table2: "表2のアップロード待機中...",
+            footer_note: "⚠️ 説明：割当は「出席従業員番号」が空白の行のみ対象。「全員」行は処理しません。各空白行には各グループの半数従業員を自動入力（合計が上限超の場合は上限まで削減）、グループ内負荷分散。<br>📅 エクスポート時、「三倍給与日付」列をExcel日付形式（2026年）に変換、計算式に直接使用可能。",
+            loaded_rows: (n, col) => `✅ ${n}行を読み込みました、出席列: ${col}`,
+            loaded_employees: (n, groups) => `✅ ${n}名の従業員を読み込みました、${groups.length}グループ: ${groups.join(', ')}`,
+            assign_success: (n, limit) => `${n}個の空白日付を割当完了、各日付の総人数≤${limit}、各グループ最低1名を確保。`,
+            no_blanks: "割当が必要な空白行はありません",
+            confirm_reset: "すべてのデータをリセットしますか？アップロード済みファイルと割当結果が消去されます。",
+            reset_done: "データをリセットしました",
+            need_files: "表1（三倍給与表）と表2（従業員グループ表）を先にアップロードしてください",
+            need_attend_col: "表1に出席従業員番号列がありません。形式を確認してください",
+            need_groups: "表2に有効なグループ情報がありません",
+            limit_warning: (limit, groups) => `現在の総人数上限（${limit}）がグループ数（${groups}）より小さいため、各グループ最低1名を確保できない可能性があります。上限を ${groups} に自動調整しますか？`,
+            assign_error: "割当エラー: ",
+            no_export: "エクスポートする表1データがありません。先にアップロードして割当を行ってください",
+        },
+        en: {
+            title: "📆 Triple Pay · Smart Scheduling (Half Attendance, Adjustable Cap)",
+            sub: "✅ For each triple-pay date, each group sends 'half (round up)' employees (at least 1), balanced within group.<br>✅ If total exceeds adjustable cap, automatically reduce to cap while ensuring at least 1 per group.<br>✅ Auto-fill blank 'Attendee Employee ID' fields with format 'Group:EmployeeID' (comma-separated).<br>✅ Export converts 'Triple Pay Date' to Excel date format for formula use.",
+            table1_title: "📋 Table 1: Triple Pay Dates",
+            table1_desc: "Required columns: <strong>Festival Name, Triple Pay Date, Weekday, Attendee Employee ID</strong><br>'All' means all staff attend; blank cells will be auto-assigned by half rule.",
+            table2_title: "👥 Table 2: Employee ID & Group",
+            table2_desc: "Required columns: <strong>Employee ID, Group</strong><br>Each employee belongs to one group for balancing.",
+            preview_table1: "👁️ Preview Table 1",
+            preview_table2: "👁️ Preview Table 2",
+            not_uploaded: "Not uploaded",
+            limit_label: "👥 Total Cap:",
+            limit_hint: "(max attendees per date)",
+            assign_logic: "✨ Logic: pick lowest-load half from each group; if total exceeds cap, remove higher-load employees while keeping at least 1 per group.",
+            assign_btn: "⚙️ Smart Assign (Fill Blanks)",
+            reset_btn: "🔄 Reset All Data",
+            export_btn: "📎 Export Table 1 (Excel Date Format)",
+            preview_table1_title: "📌 Table 1 Preview (Triple Pay)",
+            preview_table2_title: "🏷️ Table 2 Preview (Employees)",
+            waiting_table1: "Waiting for Table 1...",
+            waiting_table2: "Waiting for Table 2...",
+            footer_note: "⚠️ Note: Assignment applies only to blank 'Attendee Employee ID' cells. 'All' rows are untouched. Each blank row gets half of each group (capped if total exceeds limit), load-balanced.<br>📅 On export, 'Triple Pay Date' becomes Excel date (2026) for formulas.",
+            loaded_rows: (n, col) => `✅ Loaded ${n} rows, attendee column: ${col}`,
+            loaded_employees: (n, groups) => `✅ Loaded ${n} employees, ${groups.length} groups: ${groups.join(', ')}`,
+            assign_success: (n, limit) => `Successfully assigned ${n} blank dates, each date total ≤${limit}, at least 1 per group.`,
+            no_blanks: "No blank rows to assign",
+            confirm_reset: "Reset all data? Uploaded files and assignment results will be cleared.",
+            reset_done: "Data reset",
+            need_files: "Please upload Table 1 (Triple Pay Dates) and Table 2 (Employee Groups) first",
+            need_attend_col: "Table 1 missing 'Attendee Employee ID' column",
+            need_groups: "Table 2 has no valid group information",
+            limit_warning: (limit, groups) => `Current cap (${limit}) is less than number of groups (${groups}). This may violate 'at least 1 per group'. Auto-adjust cap to ${groups}?`,
+            assign_error: "Assignment error: ",
+            no_export: "No Table 1 data to export, please upload and assign first",
+        }
+    };
+
+    let currentLang = 'zh';
+    function setLanguage(lang) {
+        currentLang = lang;
+        const texts = i18n[lang];
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (texts[key] !== undefined) {
+                if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+                    el.placeholder = texts[key];
+                } else {
+                    el.innerHTML = texts[key];
+                }
+            }
+        });
+        // 更新状态栏的动态文本（如果有自定义内容，保留但刷新时可能需要重新设置）
+        updateStatusTexts();
+        // 高亮当前语言按钮
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+            if (btn.getAttribute('data-lang') === lang) btn.classList.add('active');
+            else btn.classList.remove('active');
+        });
+    }
+
+    function updateStatusTexts() {
+        if (table1Objects && table1Objects.length > 0) {
+            document.getElementById('table1Status').innerHTML = i18n[currentLang].loaded_rows(table1Objects.length, currentAttendCol || '?');
+        } else {
+            document.getElementById('table1Status').innerHTML = i18n[currentLang].not_uploaded;
+        }
+        if (employeesList && employeesList.length > 0 && currentGroupMap) {
+            document.getElementById('table2Status').innerHTML = i18n[currentLang].loaded_employees(employeesList.length, currentGroupMap.allGroups);
+        } else {
+            document.getElementById('table2Status').innerHTML = i18n[currentLang].not_uploaded;
+        }
+    }
+
+    // ================= 全局数据 =================
+    let table1Objects = [];
+    let table1Headers = [];
+    let attendColName = "";
+    let dateColName = "";
+    let festivalColName = "";
+
+    let employeesList = [];
+    let groupToEmployees = new Map();
+    let empToGroup = new Map();
+    let allGroups = [];
+    let currentGroupMap = null;
+
+    // 辅助函数
+    function findColumnName(headers, keywords) {
+        for (let h of headers) {
+            const clean = String(h).trim();
+            for (let kw of keywords) {
+                if (clean.includes(kw)) return clean;
+            }
+        }
+        return null;
+    }
+
+    function readFileToMatrix(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                const matrix = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: "" });
+                resolve(matrix);
+            };
+            reader.onerror = reject;
+            reader.readAsArrayBuffer(file);
+        });
+    }
+
+    async function loadTable1(file) {
+        const rawMatrix = await readFileToMatrix(file);
+        if (!rawMatrix || rawMatrix.length < 2) throw new Error("表一至少需要标题行+数据行");
+        const headers = rawMatrix[0].map(cell => (cell === undefined ? "" : String(cell).trim()));
+        const attendCol = findColumnName(headers, ["出席员工号", "员工号", "出席"]);
+        const dateCol = findColumnName(headers, ["三倍工资日期", "工资日期", "日期"]);
+        const festivalCol = findColumnName(headers, ["节日名称", "节日"]);
+        if (!attendCol || !dateCol || !festivalCol) {
+            throw new Error(`表一缺少必需列！需要包含：节日名称 / 三倍工资日期 / 出席员工号`);
+        }
+        const objects = [];
+        const dataRows = rawMatrix.slice(1);
+        for (let row of dataRows) {
+            const obj = {};
+            for (let i = 0; i < headers.length; i++) {
+                let val = (i < row.length && row[i] !== undefined && row[i] !== null) ? row[i] : "";
+                if (typeof val === 'string') val = val.trim();
+                obj[headers[i]] = val;
+            }
+            objects.push(obj);
+        }
+        return { objects, headers, attendCol, dateCol, festivalCol };
+    }
+
+    async function loadTable2(file) {
+        const rawMatrix = await readFileToMatrix(file);
+        if (rawMatrix.length < 2) throw new Error("表二至少包含标题行+数据");
+        const headers = rawMatrix[0].map(c => (c === undefined ? "" : String(c).trim()));
+        const empCol = findColumnName(headers, ["员工号", "工号", "员工编号"]);
+        const groupCol = findColumnName(headers, ["组别", "小组", "部门组别"]);
+        if (!empCol || !groupCol) throw new Error("表二缺少“员工号”或“组别”列");
+        const empIdx = headers.indexOf(empCol);
+        const groupIdx = headers.indexOf(groupCol);
+        const rows = rawMatrix.slice(1);
+        const employees = [];
+        for (let row of rows) {
+            let empNo = (empIdx < row.length && row[empIdx] !== undefined) ? String(row[empIdx]).trim() : "";
+            let group = (groupIdx < row.length && row[groupIdx] !== undefined) ? String(row[groupIdx]).trim() : "";
+            if (empNo && group) employees.push({ 员工号: empNo, 组别: group });
+        }
+        if (employees.length === 0) throw new Error("表二无有效员工数据");
+        return employees;
+    }
+
+    function buildGroupMap(employees) {
+        const groupToEmps = new Map();
+        const empToGrp = new Map();
+        const groupsSet = new Set();
+        for (let emp of employees) {
+            const empNo = emp.员工号;
+            const group = emp.组别;
+            groupsSet.add(group);
+            empToGrp.set(empNo, group);
+            if (!groupToEmps.has(group)) groupToEmps.set(group, []);
+            groupToEmps.get(group).push(empNo);
+        }
+        return { groupToEmps, empToGrp, allGroups: Array.from(groupsSet) };
+    }
+
+    function renderTable1Preview(objects, headers, attendCol) {
+        const container = document.getElementById("table1PreviewContainer");
+        if (!objects || objects.length === 0) {
+            container.innerHTML = `<div style="padding:28px;text-align:center;color:#64748b;">${i18n[currentLang].waiting_table1}</div>`;
+            return;
+        }
+        const displayHeaders = headers.slice(0, 6);
+        const table = document.createElement('table');
+        const thead = document.createElement('thead');
+        const trHead = document.createElement('tr');
+        displayHeaders.forEach(h => {
+            const th = document.createElement('th');
+            th.innerText = h;
+            trHead.appendChild(th);
+        });
+        thead.appendChild(trHead);
+        table.appendChild(thead);
+        const tbody = document.createElement('tbody');
+        for (let i = 0; i < Math.min(objects.length, 30); i++) {
+            const row = objects[i];
+            const tr = document.createElement('tr');
+            for (let h of displayHeaders) {
+                const td = document.createElement('td');
+                let val = row[h] !== undefined ? row[h] : "";
+                if (val === "") {
+                    if (h === attendCol) {
+                        td.innerHTML = '<span style="color:#f97316; font-style:italic;">🔘 待分配</span>';
+                        td.classList.add('empty-cell');
+                    } else td.innerText = "";
+                } else {
+                    td.innerText = (val === "全员") ? "🌟 全员" : val;
+                }
+                tr.appendChild(td);
+            }
+            tbody.appendChild(tr);
+        }
+        table.appendChild(tbody);
+        container.innerHTML = "";
+        container.appendChild(table);
+        if (objects.length > 30) {
+            const note = document.createElement('div');
+            note.style.padding = "8px";
+            note.style.fontSize = "0.7rem";
+            note.innerText = `共 ${objects.length} 行，仅显示前30行`;
+            container.appendChild(note);
+        }
+    }
+
+    function renderTable2Preview(employees) {
+        const container = document.getElementById("table2PreviewContainer");
+        if (!employees || employees.length === 0) {
+            container.innerHTML = `<div style="padding:28px;text-align:center;color:#64748b;">${i18n[currentLang].waiting_table2}</div>`;
+            return;
+        }
+        const table = document.createElement('table');
+        const thead = document.createElement('thead');
+        const tr = document.createElement('tr');
+        ['员工号', '组别'].forEach(t => { const th = document.createElement('th'); th.innerText = t; tr.appendChild(th); });
+        thead.appendChild(tr);
+        table.appendChild(thead);
+        const tbody = document.createElement('tbody');
+        for (let emp of employees.slice(0, 30)) {
+            const trd = document.createElement('tr');
+            const td1 = document.createElement('td'); td1.innerText = emp.员工号;
+            const td2 = document.createElement('td'); td2.innerText = emp.组别;
+            trd.appendChild(td1); trd.appendChild(td2);
+            tbody.appendChild(trd);
+        }
+        table.appendChild(tbody);
+        container.innerHTML = "";
+        container.appendChild(table);
+        if (employees.length > 30) {
+            const note = document.createElement('div');
+            note.innerText = `共 ${employees.length} 名员工`;
+            note.style.padding = "6px";
+            note.style.fontSize = "0.7rem";
+            container.appendChild(note);
+        }
+    }
+
+    // 核心分配算法（同前，使用 limit）
+    function assignHalfEmployeesWithLimit(tableObjects, attendCol, groupToEmployeesMap, empToGroupMap, allGroupsList, maxTotal) {
+        function extractEmployeeNumber(entry) {
+            if (entry.includes(':')) return entry.split(':')[1];
+            return entry;
+        }
+        let empLoad = new Map();
+        for (let row of tableObjects) {
+            let attendVal = row[attendCol];
+            if (attendVal && attendVal !== "" && attendVal !== "全员") {
+                const parts = attendVal.split(',').map(s => s.trim()).filter(s => s);
+                for (let part of parts) {
+                    const empNo = extractEmployeeNumber(part);
+                    if (empToGroupMap.has(empNo)) {
+                        empLoad.set(empNo, (empLoad.get(empNo) || 0) + 1);
+                    }
+                }
+            }
+        }
+        const needAssignRows = [];
+        for (let i = 0; i < tableObjects.length; i++) {
+            const row = tableObjects[i];
+            const attend = row[attendCol];
+            if ((attend === undefined || attend === null || attend === "") && row[attendCol] !== "全员") {
+                needAssignRows.push({ index: i, row });
+            }
+        }
+        if (needAssignRows.length === 0) return { updatedCount: 0, message: i18n[currentLang].no_blanks };
+        for (let item of needAssignRows) {
+            let groupSelections = new Map();
+            for (let group of allGroupsList) {
+                const members = groupToEmployeesMap.get(group) || [];
+                if (members.length === 0) continue;
+                const requiredCount = Math.max(1, Math.ceil(members.length / 2));
+                const candidates = [...members];
+                candidates.sort((a, b) => (empLoad.get(a) || 0) - (empLoad.get(b) || 0));
+                const selected = candidates.slice(0, requiredCount);
+                const entries = selected.map(emp => ({ emp, prefixEntry: `${group}:${emp}` }));
+                groupSelections.set(group, entries);
+            }
+            let totalSelected = 0;
+            for (let entries of groupSelections.values()) totalSelected += entries.length;
+            if (totalSelected > maxTotal) {
+                let toRemove = totalSelected - maxTotal;
+                let allSelected = [];
+                for (let [group, entries] of groupSelections.entries()) {
+                    for (let entry of entries) {
+                        allSelected.push({ group, emp: entry.emp, prefixEntry: entry.prefixEntry, load: empLoad.get(entry.emp) || 0 });
+                    }
+                }
+                allSelected.sort((a, b) => b.load - a.load);
+                let groupCount = new Map();
+                for (let sel of allSelected) groupCount.set(sel.group, (groupCount.get(sel.group) || 0) + 1);
+                const toRemoveIndices = [];
+                for (let i = 0; i < allSelected.length && toRemove > 0; i++) {
+                    const sel = allSelected[i];
+                    if (groupCount.get(sel.group) === 1) continue;
+                    toRemoveIndices.push(i);
+                    groupCount.set(sel.group, groupCount.get(sel.group) - 1);
+                    toRemove--;
+                }
+                const keptSet = new Set();
+                for (let i = 0; i < allSelected.length; i++) {
+                    if (!toRemoveIndices.includes(i)) keptSet.add(allSelected[i].prefixEntry);
+                }
+                const newGroupSelections = new Map();
+                for (let [group, entries] of groupSelections.entries()) {
+                    const kept = entries.filter(e => keptSet.has(e.prefixEntry));
+                    if (kept.length > 0) newGroupSelections.set(group, kept);
+                }
+                groupSelections = newGroupSelections;
+            }
+            const finalEntries = [];
+            for (let entries of groupSelections.values()) {
+                for (let e of entries) finalEntries.push(e.prefixEntry);
+            }
+            if (finalEntries.length > 0) {
+                item.row[attendCol] = finalEntries.join(',');
+                for (let e of finalEntries) {
+                    const empNo = extractEmployeeNumber(e);
+                    if (empToGroupMap.has(empNo)) {
+                        empLoad.set(empNo, (empLoad.get(empNo) || 0) + 1);
+                    }
+                }
+            } else {
+                item.row[attendCol] = "";
+            }
+        }
+        return { updatedCount: needAssignRows.length, message: i18n[currentLang].assign_success(needAssignRows.length, maxTotal) };
+    }
+
+    function parseDateStringToExcelSerial(dateStr) {
+        if (!dateStr || typeof dateStr !== 'string') return null;
+        const match = dateStr.match(/(\d{1,2})月(\d{1,2})日/);
+        if (!match) return null;
+        const month = parseInt(match[1], 10);
+        const day = parseInt(match[2], 10);
+        const dateObj = new Date(2026, month - 1, day);
+        if (isNaN(dateObj.getTime())) return null;
+        const excelEpoch = new Date(1899, 11, 30);
+        const diffDays = Math.floor((dateObj - excelEpoch) / (24 * 60 * 60 * 1000));
+        return diffDays;
+    }
+
+    function exportTable1WithDate(objects, headers, dateColName, attendColName) {
+        const sheetData = [headers];
+        for (let row of objects) {
+            const rowArr = headers.map(h => {
+                let val = row[h];
+                if (val === undefined || val === null) val = "";
+                if (h === dateColName && typeof val === 'string' && val.trim() !== "") {
+                    const serial = parseDateStringToExcelSerial(val);
+                    if (serial !== null) return serial;
+                }
+                return val;
+            });
+            sheetData.push(rowArr);
+        }
+        const ws = XLSX.utils.aoa_to_sheet(sheetData);
+        const dateColIdx = headers.indexOf(dateColName);
+        if (dateColIdx !== -1) {
+            const range = XLSX.utils.decode_range(ws['!ref']);
+            for (let R = 1; R <= range.e.r; R++) {
+                const cellAddress = XLSX.utils.encode_cell({ r: R, c: dateColIdx });
+                const cell = ws[cellAddress];
+                if (cell && typeof cell.v === 'number') {
+                    cell.t = 'n';
+                    cell.z = 'yyyy-mm-dd';
+                }
+            }
+        }
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "TriplePay_Result");
+        const excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        const blob = new Blob([excelBuffer], { type: "application/octet-stream" });
+        saveAs(blob, `TriplePay_${document.getElementById('maxTotalLimit').value}_${new Date().toISOString().slice(0,19)}.xlsx`);
+    }
+
+    // 重置所有数据
+    function resetAll() {
+        if (!confirm(i18n[currentLang].confirm_reset)) return;
+        table1Objects = [];
+        table1Headers = [];
+        attendColName = "";
+        dateColName = "";
+        festivalColName = "";
+        employeesList = [];
+        groupToEmployees.clear();
+        empToGroup.clear();
+        allGroups = [];
+        currentGroupMap = null;
+        // 清空文件输入
+        document.getElementById('fileTable1').value = '';
+        document.getElementById('fileTable2').value = '';
+        // 重置上限为7
+        document.getElementById('maxTotalLimit').value = '7';
+        // 重置预览
+        renderTable1Preview(null, null, null);
+        renderTable2Preview(null);
+        // 重置状态文本
+        document.getElementById('table1Status').innerHTML = i18n[currentLang].not_uploaded;
+        document.getElementById('table2Status').innerHTML = i18n[currentLang].not_uploaded;
+        alert(i18n[currentLang].reset_done);
+    }
+
+    // 事件绑定
+    let currentTable1Objects = null, currentHeaders = null, currentAttendCol = null, currentDateCol = null, currentEmployeesList = null;
+
+    document.getElementById('fileTable1').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+            const { objects, headers, attendCol, dateCol, festivalCol } = await loadTable1(file);
+            currentTable1Objects = objects;
+            currentHeaders = headers;
+            currentAttendCol = attendCol;
+            currentDateCol = dateCol;
+            festivalColName = festivalCol;
+            renderTable1Preview(objects, headers, attendCol);
+            document.getElementById('table1Status').innerHTML = i18n[currentLang].loaded_rows(objects.length, attendCol);
+        } catch (err) {
+            document.getElementById('table1Status').innerHTML = `❌ ${err.message}`;
+            console.error(err);
+        }
+    });
+
+    document.getElementById('fileTable2').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+            const employees = await loadTable2(file);
+            currentEmployeesList = employees;
+            const { groupToEmps, empToGrp, allGroups } = buildGroupMap(employees);
+            currentGroupMap = { groupToEmps, empToGrp, allGroups };
+            renderTable2Preview(employees);
+            document.getElementById('table2Status').innerHTML = i18n[currentLang].loaded_employees(employees.length, allGroups);
+        } catch (err) {
+            document.getElementById('table2Status').innerHTML = `❌ ${err.message}`;
+        }
+    });
+
+    document.getElementById('previewTable1Btn').addEventListener('click', () => {
+        if (currentTable1Objects && currentHeaders) renderTable1Preview(currentTable1Objects, currentHeaders, currentAttendCol);
+        else alert(i18n[currentLang].need_files);
+    });
+    document.getElementById('previewTable2Btn').addEventListener('click', () => {
+        if (currentEmployeesList) renderTable2Preview(currentEmployeesList);
+        else alert(i18n[currentLang].need_files);
+    });
+
+    document.getElementById('runAssignBtn').addEventListener('click', () => {
+        if (!currentTable1Objects || !currentEmployeesList) {
+            alert(i18n[currentLang].need_files);
+            return;
+        }
+        if (!currentAttendCol) {
+            alert(i18n[currentLang].need_attend_col);
+            return;
+        }
+        if (!currentGroupMap || currentGroupMap.allGroups.length === 0) {
+            alert(i18n[currentLang].need_groups);
+            return;
+        }
+        let maxTotal = parseInt(document.getElementById('maxTotalLimit').value, 10);
+        if (isNaN(maxTotal) || maxTotal < 1) maxTotal = 1;
+        const groupCount = currentGroupMap.allGroups.length;
+        if (maxTotal < groupCount) {
+            if (confirm(i18n[currentLang].limit_warning(maxTotal, groupCount))) {
+                maxTotal = groupCount;
+                document.getElementById('maxTotalLimit').value = groupCount;
+            } else {
+                return;
+            }
+        }
+        try {
+            const { groupToEmps, empToGrp, allGroups } = currentGroupMap;
+            const result = assignHalfEmployeesWithLimit(currentTable1Objects, currentAttendCol, groupToEmps, empToGrp, allGroups, maxTotal);
+            renderTable1Preview(currentTable1Objects, currentHeaders, currentAttendCol);
+            alert(result.message);
+        } catch (err) {
+            alert(i18n[currentLang].assign_error + err.message);
+            console.error(err);
+        }
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', resetAll);
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+        if (!currentTable1Objects || !currentHeaders || !currentDateCol) {
+            alert(i18n[currentLang].no_export);
+            return;
+        }
+        exportTable1WithDate(currentTable1Objects, currentHeaders, currentDateCol, currentAttendCol);
+    });
+
+    // 语言切换
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const lang = btn.getAttribute('data-lang');
+            setLanguage(lang);
+            // 重新渲染预览以更新动态文本（状态文字）
+            if (currentTable1Objects) renderTable1Preview(currentTable1Objects, currentHeaders, currentAttendCol);
+            if (currentEmployeesList) renderTable2Preview(currentEmployeesList);
+            updateStatusTexts();
+        });
+    });
+
+    setLanguage('zh');
+</script>
+</body>
+</html>
